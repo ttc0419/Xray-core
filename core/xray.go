@@ -5,7 +5,6 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/xtls/xray-core/app/commander"
 	"github.com/xtls/xray-core/app/dispatcher"
 	"github.com/xtls/xray-core/app/dns"
 	"github.com/xtls/xray-core/app/dns/fakedns"
@@ -13,7 +12,6 @@ import (
 	dnstypes "github.com/xtls/xray-core/app/dns/types"
 	"github.com/xtls/xray-core/app/geodata"
 	"github.com/xtls/xray-core/app/log"
-	"github.com/xtls/xray-core/app/metrics"
 	"github.com/xtls/xray-core/app/observatory"
 	"github.com/xtls/xray-core/app/observatory/burst"
 	"github.com/xtls/xray-core/app/policy"
@@ -115,8 +113,6 @@ type appConfig struct {
 	burst       *burst.Config
 	preferBurst bool
 	geodata     *geodata.Config
-	commander   *commander.Config
-	metrics     *metrics.Config
 }
 
 func decodeApps(config *Config) (appConfig, error) {
@@ -161,10 +157,6 @@ func decodeApps(config *Config) (appConfig, error) {
 			apps.burst = cfg
 		case *geodata.Config:
 			apps.geodata = cfg
-		case *commander.Config:
-			apps.commander = cfg
-		case *metrics.Config:
-			apps.metrics = cfg
 		default:
 			return apps, errors.New("unsupported app configuration: ", message.Type)
 		}
@@ -303,27 +295,6 @@ func (s *Instance) initInstanceWithConfig(apps appConfig, config *Config) error 
 	}
 
 	s.components = append(s.components, s.outbound)
-	if apps.commander != nil {
-		deps := commander.Dependencies{
-			Logger: s.logger, Observatory: s.observer, Router: s.router, Stats: s.stats,
-			Inbound: s.inbound, Outbound: s.outbound,
-			AddInbound:  func(c *InboundHandlerConfig) error { return AddInboundHandler(s, c) },
-			AddOutbound: func(c *OutboundHandlerConfig) error { return AddOutboundHandler(s, c) },
-		}
-		services := make([]commander.Service, 0, len(apps.commander.Service))
-		for _, message := range apps.commander.Service {
-			service, _, err := buildFromConfig(ctx, message, deps, CommandServices, "command service")
-			if err != nil {
-				return err
-			}
-			services = append(services, service)
-		}
-		s.components = append(s.components, commander.New(apps.commander, deps, services))
-	}
-	if apps.metrics != nil {
-		handler := metrics.NewMetricsHandler(apps.metrics, s.outbound, s.stats, s.observer)
-		s.components = append(s.components, handler)
-	}
 	s.components = append(s.components, observers...)
 	if apps.geodata != nil {
 		g, err := geodata.New(ctx, apps.geodata, dispatch)

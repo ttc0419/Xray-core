@@ -29,7 +29,6 @@ import (
 	"github.com/xtls/xray-core/proxy/vless/multiplex"
 	"github.com/xtls/xray-core/proxy/vless/reverse"
 	"github.com/xtls/xray-core/transport/internet"
-	"github.com/xtls/xray-core/transport/internet/reality"
 	"github.com/xtls/xray-core/transport/internet/stat"
 	"github.com/xtls/xray-core/transport/internet/tls"
 )
@@ -291,8 +290,6 @@ func (h *Handler) process(ctx context.Context, link *buf.Link, dialer internet.D
 				target = tlsConn.Conn
 			} else if utlsConn, ok := iConn.(*tls.UConn); ok {
 				target = utlsConn.Conn
-			} else if realityConn, ok := iConn.(*reality.UConn); ok {
-				target = realityConn.Conn
 			} else {
 				return nil, nil, errors.New("XTLS only supports TLS and REALITY directly for now.")
 			}

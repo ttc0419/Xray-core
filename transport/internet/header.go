@@ -1,13 +1,10 @@
 package internet
 
 import (
-	"context"
 	"net"
 
 	"github.com/xtls/xray-core/common/errors"
 	"github.com/xtls/xray-core/common/serial"
-	httpheader "github.com/xtls/xray-core/transport/internet/headers/http"
-	"github.com/xtls/xray-core/transport/internet/headers/noop"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -29,27 +26,11 @@ type HeaderCreator[T any] struct {
 
 // PacketHeaders maps protobuf message names to packet header creators.
 // Update it before using headers.
-var PacketHeaders = map[string]HeaderCreator[PacketHeader]{
-	serial.GetMessageType((*noop.Config)(nil)): {
-		NewConfig: func() proto.Message { return new(noop.Config) },
-		Build:     func(proto.Message) (PacketHeader, error) { return noop.NoOpHeader{}, nil },
-	},
-}
+var PacketHeaders = map[string]HeaderCreator[PacketHeader]{}
 
 // Headers maps protobuf message names to connection header creators.
 // Update it before using headers.
-var Headers = map[string]HeaderCreator[ConnectionAuthenticator]{
-	serial.GetMessageType((*httpheader.Config)(nil)): {
-		NewConfig: func() proto.Message { return new(httpheader.Config) },
-		Build: func(config proto.Message) (ConnectionAuthenticator, error) {
-			return httpheader.NewAuthenticator(context.Background(), config.(*httpheader.Config))
-		},
-	},
-	serial.GetMessageType((*noop.ConnectionConfig)(nil)): {
-		NewConfig: func() proto.Message { return new(noop.ConnectionConfig) },
-		Build:     func(proto.Message) (ConnectionAuthenticator, error) { return noop.NoOpConnectionHeader{}, nil },
-	},
-}
+var Headers = map[string]HeaderCreator[ConnectionAuthenticator]{}
 
 func createHeader[T any](settings any, creators map[string]HeaderCreator[T], kind string) (T, error) {
 	var zero T

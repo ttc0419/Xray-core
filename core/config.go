@@ -50,21 +50,11 @@ var ConfigLoaders = map[string]*ConfigFormat{
 		Extension: []string{"json", "jsonc"},
 		Loader:    textConfigLoader("json", loadJSON),
 	},
-	"toml": {
-		Name:      "TOML",
-		Extension: []string{"toml"},
-		Loader:    textConfigLoader("toml", serial.LoadTOMLConfig),
-	},
-	"yaml": {
-		Name:      "YAML",
-		Extension: []string{"yaml", "yml"},
-		Loader:    textConfigLoader("yaml", serial.LoadYAMLConfig),
-	},
 }
 
 func GetMergedConfig(args cmdarg.Arg) (string, error) {
 	var files []*ConfigSource
-	supported := []string{"json", "yaml", "toml"}
+	supported := []string{"json"}
 	for _, file := range args {
 		format := "json"
 		if file != "stdin:" {
